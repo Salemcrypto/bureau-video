@@ -1,0 +1,26 @@
+name: nouvelle-video
+on:
+  workflow_dispatch:
+    inputs:
+      titre: {description: Titre}
+      p1: {description: "Point 1 (titre: ligne | ligne)"}
+      p2: {description: Point 2}
+      p3: {description: Point 3}
+      question: {description: Question}
+permissions: {contents: read, pages: write, id-token: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core libfribidi0 && pip install pillow==11.3.0 numpy==2.2.6 && sed -i 45q video.py && python video.py
+        env:
+          TITRE: ${{ inputs.titre }}
+          P1: ${{ inputs.p1 }}
+          P2: ${{ inputs.p2 }}
+          P3: ${{ inputs.p3 }}
+          QUESTION: ${{ inputs.question }}
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - uses: actions/deploy-pages@v4
