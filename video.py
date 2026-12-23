@@ -43,7 +43,7 @@ for i,ch in enumerate([(220,261.6,329.6),(174.6,220,261.6),(196,246.9,293.7),(16
     out[i*sr*D:(i+1)*sr*D]=seg
 w=wave.open('a.wav','w');w.setnchannels(1);w.setsampwidth(2);w.setframerate(sr);w.writeframes((out/abs(out).max()*20000).astype(np.int16).tobytes());w.close()
 subprocess.run('ffmpeg -y -loglevel error -i v.mp4 -i a.wav -c:v copy -c:a aac -shortest site/video.mp4',shell=True,check=True)
-name: video
+name: subprocess.run
 on:
   workflow_dispatch:
     inputs:
