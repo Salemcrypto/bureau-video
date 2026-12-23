@@ -1,0 +1,32 @@
+name: video
+on:
+  workflow_dispatch:
+    inputs:
+      titre: {description: "العنوان"}
+      p1: {description: "نقطة 1 (عنوان: سطر | سطر)"}
+      p2: {description: "نقطة 2"}
+      p3: {description: "نقطة 3"}
+      question: {description: "السؤال في الآخر"}
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core libfribidi0
+      - run: pip install pillow==11.3.0 numpy==2.2.6
+      - run: python video.py
+        env:
+          TITRE: ${{ inputs.titre }}
+          P1: ${{ inputs.p1 }}
+          P2: ${{ inputs.p2 }}
+          P3: ${{ inputs.p3 }}
+          QUESTION: ${{ inputs.question }}
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - uses: actions/deploy-pages@v4
