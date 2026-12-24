@@ -1,0 +1,39 @@
+name: tendances
+on:
+  schedule: [{cron: '7 */3 * * *'}]
+  workflow_dispatch:
+permissions: {contents: read, pages: write, id-token: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core libfribidi0
+          pip install pillow==11.3.0 numpy==2.2.6
+          sed -i 45q video.py
+          python - <<'PY'
+          import os,re,runpy,datetime as d,urllib.request as u,xml.etree.ElementTree as E
+          def get(url):return E.fromstring(u.urlopen(u.Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=30).read())
+          bad='قتل|مقتل|وفاة|موت|جثة|انتحار|اغتصاب|ذبح|غرق|حادث|حرب|قصف|إيقاف|سجن|جريمة'
+          N=[]
+          def add(t,s):
+              w=t.replace(':',' ').replace('|',' ').split()
+              if 3<len(w)<=15 and not re.search(bad,t):
+                  N.append((s or 'ترند').replace(':',' ')+': '+' | '.join(' '.join(w[k:k+5]) for k in range(0,len(w),5)))
+          try:
+              for i in get('https://trends.google.com/trending/rss?geo=TN').iter('item'):
+                  f={c.tag.split('}')[-1]:(c.text or '') for c in i.iter()}
+                  add(f.get('news_item_title',''),f.get('news_item_source',''))
+          except Exception as e:print('trends',e)
+          if len(N)<3:
+              for i in get('https://news.google.com/rss?hl=ar&gl=TN&ceid=TN:ar').iter('item'):
+                  t,_,s=i.findtext('title','').rpartition(' - ');add(t,s)
+          assert len(N)>=3,'pas assez de titres'
+          os.environ.update(TITRE='أخبار اليوم',P1=N[0],P2=N[1],P3=N[2],QUESTION='شنوّة رأيك؟')
+          runpy.run_path('video.py');os.rename('site/video.mp4',f'site/{d.date.today()}.mp4')
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - uses: actions/deploy-pages@v4
