@@ -1,0 +1,28 @@
+name: auto
+on:
+  schedule: [{cron: '0 14 * * *'}]
+  push: {paths: ['cal/**']}
+  workflow_dispatch:
+permissions: {contents: read, pages: write, id-token: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core libfribidi0
+          pip install pillow==11.3.0 numpy==2.2.6
+          sed -i 45q video.py
+          python - <<'PY'
+          import json,glob,os,runpy,datetime as d
+          f=sorted(glob.glob('cal/*.json'))[-1]
+          L=json.load(open(f));t=d.date.today()
+          i=(t-d.date.fromisoformat(os.path.basename(f)[:10])).days
+          assert 0<=i<len(L),'calendrier fini'
+          os.environ.update(L[i]);runpy.run_path('video.py')
+          os.rename('site/video.mp4',f'site/{t}.mp4')
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - uses: actions/deploy-pages@v4
