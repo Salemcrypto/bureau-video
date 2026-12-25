@@ -1,0 +1,70 @@
+name: photos
+on:
+  schedule: [{cron: '37 */3 * * *'}]
+  workflow_dispatch:
+permissions: {contents: read, pages: write, id-token: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core libfribidi0
+          pip install pillow==11.3.0 numpy==2.2.6
+          python - <<'PY'
+          import os,re,runpy,datetime as d,urllib.request as u,xml.etree.ElementTree as E
+          def get(url):return E.fromstring(u.urlopen(u.Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=30).read())
+          bad='قتل|مقتل|وفاة|موت|جثة|انتحار|اغتصاب|ذبح|غرق|حادث|حرب|قصف|إيقاف|سجن|جريمة'
+          N=[]
+          def add(t,s):
+              w=t.replace(':',' ').replace('|',' ').split()
+              if 3<len(w)<=15 and not re.search(bad,t):
+                  N.append((s or 'ترند').replace(':',' ')+': '+' | '.join(' '.join(w[k:k+5]) for k in range(0,len(w),5)))
+          try:
+              for i in get('https://trends.google.com/trending/rss?geo=TN').iter('item'):
+                  f={c.tag.split('}')[-1]:(c.text or '') for c in i.iter()}
+                  add(f.get('news_item_title',''),f.get('news_item_source',''))
+          except Exception as e:print('trends',e)
+          if len(N)<3:
+              for i in get('https://news.google.com/rss?hl=ar&gl=TN&ceid=TN:ar').iter('item'):
+                  t,_,s=i.findtext('title','').rpartition(' - ');add(t,s)
+          assert len(N)>=3,'pas assez de titres'
+          os.environ.update(TITRE='أخبار اليوم',P1=N[0],P2=N[1],P3=N[2],QUESTION='شنوّة رأيك؟')
+          import io,json,random,urllib.parse as q
+          def fetch(url):return u.urlopen(u.Request(url,headers={'User-Agent':'bureau-video/1.0 (github.com/Salemcrypto/bureau-video)'}),timeout=60).read()
+          PH=[]
+          try:
+           for term in random.sample(['Sidi Bou Said','Medina of Tunis','Djerba','Kairouan mosque','Tunisia coast','Tozeur','El Jem','Bizerte port'],8):
+            if len(PH)==5:break
+            try:
+             r=json.loads(fetch('https://commons.wikimedia.org/w/api.php?'+q.urlencode({'action':'query','format':'json','generator':'search','gsrnamespace':6,'gsrlimit':15,'gsrsearch':term+' filetype:bitmap','prop':'imageinfo','iiprop':'url|extmetadata','iiurlwidth':1920})))
+             for p in random.sample(list(r['query']['pages'].values()),len(r['query']['pages'])):
+              i=p['imageinfo'][0];m=i.get('extmetadata',{})
+              lic=m.get('LicenseShortName',{}).get('value','')
+              if not lic.startswith(('CC0','CC BY','Public')):continue
+              who=re.sub('<[^>]+>','',m.get('Artist',{}).get('value','')).strip()[:40]
+              PH.append((fetch(i['thumburl']),who+' - '+lic+' - Wikimedia Commons'));break
+            except Exception as e:print(term,e)
+          except Exception as e:print('photos',e)
+          if PH:
+           s=open('video.py').read()
+           a=s.index('    im=bg.copy()');b=s.index('    for k,a in enumerate')
+           s=s[:a]+'''    d_=(t/D);bx=PICS[i%len(PICS)];x_=int(108*d_);y_=int(192*d_) if i%2 else int(192*(1-d_))
+              im=bx.crop((x_,y_,x_+W,y_+H));g=ImageDraw.Draw(im)
+          '''+s[b:]
+           pre='''from PIL import ImageOps,ImageEnhance
+          PICS=[]
+          for raw,cr in PH:
+              pic=ImageEnhance.Brightness(ImageOps.fit(Image.open(io.BytesIO(raw)).convert('RGB'),(1188,2112))).enhance(.5)
+              ImageDraw.Draw(pic).text((594,1900),cr,font=ImageFont.truetype(F,22),fill=(220,220,220),anchor='mm')
+              PICS.append(pic)
+          '''
+           a=s.index('p=subprocess.Popen');s=s[:a]+pre+s[a:]
+           open('video.py','w').write(s)
+          os.environ['VIDEO_NOM']=f'{d.date.today()}.mp4'
+          runpy.run_path('video.py',init_globals={'PH':PH,'io':io})
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - uses: actions/deploy-pages@v4
