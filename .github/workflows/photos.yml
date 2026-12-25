@@ -16,3 +16,5 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}
       - uses: actions/deploy-pages@v4
+      - run: |
+          curl -f -H "Click: https://salemcrypto.github.io/bureau-video/" -d "الفيديو الجديد حاضر" "https://ntfy.sh/${{ secrets.NTFY_TOPIC }}"
