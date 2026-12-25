@@ -12,7 +12,6 @@ jobs:
       - run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core libfribidi0
           pip install pillow==11.3.0 numpy==2.2.6
-          sed -i 45q video.py
           python -c "import json,glob,os,runpy;os.environ.update(json.load(open(sorted(glob.glob('jobs/*.json'))[-1])));runpy.run_path('video.py')"
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}

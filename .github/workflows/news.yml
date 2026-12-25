@@ -12,7 +12,6 @@ jobs:
       - run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core libfribidi0
           pip install pillow==11.3.0 numpy==2.2.6
-          sed -i 45q video.py
           python - <<'PY'
           import os,re,runpy,datetime as d,urllib.request as u,xml.etree.ElementTree as E
           x=u.urlopen(u.Request('https://news.google.com/rss?hl=ar&gl=TN&ceid=TN:ar',headers={'User-Agent':'Mozilla/5.0'}),timeout=30).read()
@@ -24,8 +23,8 @@ jobs:
               if 3<len(w)<=15 and not re.search(bad,t):
                   N.append(s.replace(':',' ')+': '+' | '.join(' '.join(w[k:k+5]) for k in range(0,len(w),5)))
           assert len(N)>=3,'pas assez de titres'
-          os.environ.update(TITRE='أخبار اليوم',P1=N[0],P2=N[1],P3=N[2],QUESTION='شنوّة رأيك؟')
-          runpy.run_path('video.py');os.rename('site/video.mp4',f'site/{d.date.today()}.mp4')
+          os.environ.update(TITRE='أخبار اليوم',P1=N[0],P2=N[1],P3=N[2],QUESTION='شنوّة رأيك؟',VIDEO_NOM=f'{d.date.today()}.mp4')
+          runpy.run_path('video.py')
           PY
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}

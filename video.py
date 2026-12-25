@@ -3,6 +3,7 @@ import os,subprocess,random,numpy as np,wave,math
 W,H,FPS,D=1080,1920,30,5
 F='/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 e=os.environ.get
+NOM=e('VIDEO_NOM') or 'video-'+__import__('time').strftime('%Y%m%d-%H%M%S',__import__('time').gmtime())+'-'+(e('GITHUB_RUN_NUMBER') or '0')+'.mp4'
 S=[(e('TITRE') or "رمضان قرّب",["حضّرت روحك","ولا مازلت؟"])]
 for k,d in enumerate(["القرآن: صفحة في النهار | أما كل يوم","الصلاة: في وقتها | ابدا بالصعيبة","الصيام: إذا صحتك تسمح | الاثنين والخميس"],1):
     t,_,l=(e(f'P{k}') or d).partition(':');S.append((t.strip(),[x.strip() for x in l.split('|') if x.strip()][:3]))
@@ -42,36 +43,7 @@ for i,ch in enumerate([(220,261.6,329.6),(174.6,220,261.6),(196,246.9,293.7),(16
         tt=t[:sr//2];a=j*sr//2;seg[a:a+len(tt)]+=.12*np.sin(2*np.pi*ch[j%3]*2*tt)*np.exp(-6*tt)*np.minimum(1,tt*100)
     out[i*sr*D:(i+1)*sr*D]=seg
 w=wave.open('a.wav','w');w.setnchannels(1);w.setsampwidth(2);w.setframerate(sr);w.writeframes((out/abs(out).max()*20000).astype(np.int16).tobytes());w.close()
-subprocess.run('ffmpeg -y -loglevel error -i v.mp4 -i a.wav -c:v copy -c:a aac -shortest site/video.mp4',shell=True,check=True)
-name: subprocess.run
-on:
-  workflow_dispatch:
-    inputs:
-      titre: {description: "العنوان"}
-      p1: {description: "نقطة 1 (عنوان: سطر | سطر)"}
-      p2: {description: "نقطة 2"}
-      p3: {description: "نقطة 3"}
-      question: {description: "السؤال في الآخر"}
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core libfribidi0
-      - run: pip install pillow==11.3.0 numpy==2.2.6
-      - run: python video.py
-        env:
-          TITRE: ${{ inputs.titre }}
-          P1: ${{ inputs.p1 }}
-          P2: ${{ inputs.p2 }}
-          P3: ${{ inputs.p3 }}
-          QUESTION: ${{ inputs.question }}
-      - uses: actions/upload-pages-artifact@v3
-        with: {path: site}
-      - uses: actions/deploy-pages@v4
+subprocess.run('ffmpeg -y -loglevel error -i v.mp4 -i a.wav -c:v copy -c:a aac -shortest site/'+NOM,shell=True,check=True)
+open('site/latest.json','w').write('{"video": "'+NOM+'"}\n')
+open('site/index.html','w').write('<meta charset="utf-8"><title>Bureau video</title><video src="'+NOM+'" controls playsinline style="max-width:100%;max-height:95vh"></video>')
+print('Video :',NOM)
