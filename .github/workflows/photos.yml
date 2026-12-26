@@ -9,14 +9,20 @@ jobs:
     environment: github-pages
     steps:
       - uses: actions/checkout@v4
-      - run: |
+      - name: "👔 المديرة: تحضّر المكتب"
+        run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core libfribidi0
           pip install pillow==11.3.0
-          python news.py
-          python music.py
-          python page.py
+      - name: "🕵️ الصحفي والمونتير: الأخبار والتصاور والفيديو"
+        run: python sport.py
+      - name: "🎵 الموسيقي: يعمل الموسيقى"
+        run: python music.py
+      - name: "🎨 المصمم: يحضّر الصفحة"
+        run: python page.py
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}
-      - uses: actions/deploy-pages@v4
-      - run: |
+      - name: "📤 الناشر: يحدّث الموقع"
+        uses: actions/deploy-pages@v4
+      - name: "🔔 السكرتيرة: تبعثلك notification"
+        run: |
           curl -f -H "Click: https://salemcrypto.github.io/bureau-video/" -d "الفيديو الجديد حاضر" "https://ntfy.sh/${{ secrets.NTFY_TOPIC }}"
