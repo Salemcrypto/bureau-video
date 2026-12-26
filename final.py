@@ -1,0 +1,55 @@
+# video de 60 s : generique + 1 info mondiale + economie et projets en Tunisie
+import glob, os, subprocess
+from PIL import Image, ImageDraw
+
+code = open('style.py', encoding='utf-8').read()
+a, b = code.index('tn = safe('), code.index("with open('segments.txt'")
+body = '''
+seen = set()
+
+def tunisia(head, query, words, maximum):
+    cards = []
+    for title in headlines(query, ['تونس|التونسي|الدينار|ولاية', words], 30):
+        if title not in seen and len(cards) < maximum:
+            seen.add(title)
+            im, g = layer(head)
+            box(g, (60, 620, 1020, 1330))
+            caption(g, 780, title, 60)
+            cards.append(im)
+    return cards
+
+ECO = 'اقتصاد|الدينار|البنك|استثمار|تصدير|صادرات|أسعار|تضخم|المالية|مؤسس|فلاح|سياح|الفسفاط|الطاقة'
+PRO = 'مشروع|مشاريع|استثمار|إنجاز|أشغال|تدشين|محطة|مصنع|الطريق|الميناء|المطار'
+cards = safe(photo_news, 'https://feeds.bbci.co.uk/arabic/rss.xml', 'خبر من العالم', 1)
+cards += safe(tunisia, 'اقتصاد تونس', 'تونس اقتصاد OR الدينار OR الاستثمار', ECO, 5)
+cards += safe(tunisia, 'مشاريع تونسية', 'تونس مشروع OR مشاريع OR تدشين', PRO, 4)
+assert cards, 'aucune information'
+NEWS = 53
+scenes = [(c, NEWS // len(cards) + (k < NEWS % len(cards))) for k, c in enumerate(cards)]
+'''
+exec(compile(code[:a] + body + code[b:], 'style.py', 'exec'), {'__name__': '__main__'})
+
+video = sorted(glob.glob('site/*.mp4'))[-1]
+
+# volets rouge et or entre les informations
+im = Image.new('RGBA', (2000, 1920), (0, 0, 0, 0))
+g = ImageDraw.Draw(im)
+for x, w, c in ((0, 420, (110, 24, 50)), (440, 130, (214, 178, 106)), (590, 620, (70, 12, 30)), (1230, 60, (214, 178, 106))):
+    g.polygon([(x + 500, 0), (x + 500 + w, 0), (x + w, 1920), (x, 1920)], fill=c + (255,))
+im.save('band.png')
+
+t, cuts = 1.35, []
+for s in open('segments.txt').read().split():
+    cuts.append(t)
+    t += int(s)
+cuts.append(t)
+x = '-2000'
+for c in cuts:
+    x = f'if(between(t,{c - .25},{c + .25}),-2000+3080*(t-{c - .25})/0.5,{x})'
+
+norm = 'scale=1080:1920,fps=30,format=yuv420p,setsar=1'
+graph = (f'[0:v]{norm}[a];[1:v]{norm}[b];[2:v]{norm}[c];[a][b][c]concat=n=3:v=1:a=0[j];'
+         f"[j][3:v]overlay=x='{x}':y=0:eval=frame:shortest=1[v]")
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', 'gen_debut.mp4', '-i', video, '-i', 'gen_fin.mp4', '-loop', '1', '-i', 'band.png',
+                '-filter_complex', graph, '-map', '[v]', '-c:v', 'libx264', '-crf', '22', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', 'joint.mp4'], check=True)
+os.replace('joint.mp4', video)
