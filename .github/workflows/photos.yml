@@ -14,9 +14,9 @@ jobs:
           sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core libfribidi0
           pip install pillow==11.3.0
       - name: "🕵️ الصحفي والمونتير: الأخبار والتصاور والفيديو"
-        run: python sport.py
+        run: python style.py
       - name: "🎵 الموسيقي: يعمل الموسيقى"
-        run: python music.py
+        run: python musique.py
       - name: "🎨 المصمم: يحضّر الصفحة"
         run: python "page (1).py"
       - uses: actions/upload-pages-artifact@v3
