@@ -3,6 +3,20 @@ import glob, os, subprocess
 from PIL import Image, ImageDraw
 
 code = open('style.py', encoding='utf-8').read()
+# police arabe Kufi (DejaVu pour les textes qu'elle ne sait pas ecrire)
+FONT = '''def font(n, text=''):
+    kufi = '/usr/share/fonts/truetype/noto/NotoKufiArabic-Bold.ttf'
+    if text and os.path.exists(kufi):
+        k = ImageFont.truetype(kufi, n)
+        none = bytes(k.getmask(chr(0xF0000)))
+        if all(c == ' ' or bytes(k.getmask(c)) != none for c in text):
+            return k
+    return ImageFont.truetype(F, n)'''
+for old, new in (('def font(n):\n    return ImageFont.truetype(F, n)', FONT),
+                 ('font(size).getlength(text', 'font(size, text).getlength(text'), ('font=font(size)', 'font=font(size, text)'),
+                 ('font(size).getlength(t,', 'font(size, text).getlength(t,'), ('* 84', '* 104')):
+    assert old in code, old
+    code = code.replace(old, new)
 a, b = code.index('tn = safe('), code.index("with open('segments.txt'")
 body = '''
 seen = set()
