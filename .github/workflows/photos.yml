@@ -18,7 +18,7 @@ jobs:
       - name: "🎵 الموسيقي: يعمل الموسيقى"
         run: python music.py
       - name: "🎨 المصمم: يحضّر الصفحة"
-        run: python page.py
+        run: python "page (1).py"
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}
       - name: "📤 الناشر: يحدّث الموقع"
