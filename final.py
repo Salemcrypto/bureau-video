@@ -39,7 +39,9 @@ def known(title):
 for old, new in (('or re.search(BAD, title)', 'or known(title) or re.search(BAD, title)'),
                  ('and not re.search(BAD, title)', 'and not known(title) and not re.search(BAD, title)'),
                  ('caption(g, 1260, title)', 'USED.append(title); caption(g, 1260, title)'),
-                 ('when:1d', 'when:3d')):
+                 ('when:1d', 'when:3d'),
+                 ("query + ' when:3d'", "query + ('' if 'when:' in query else ' when:3d')"),
+                 ('if thumb is None or', 'if not re.search(ONLY, title) or thumb is None or')):
     assert old in code, old
     code = code.replace(old, new)
 a, b = code.index('tn = safe('), code.index("with open('segments.txt'")
@@ -57,9 +59,29 @@ def tunisia(head, query, words, maximum):
 
 ECO = 'اقتصاد|الدينار|البنك|استثمار|تصدير|صادرات|أسعار|تضخم|المالية|مؤسس|فلاح|سياح|الفسفاط|الطاقة'
 PRO = 'مشروع|مشاريع|استثمار|إنجاز|أشغال|تدشين|محطة|مصنع|الطريق|الميناء|المطار'
-cards = safe(photo_news, 'https://feeds.bbci.co.uk/arabic/rss.xml', 'خبر من العالم', 1)
-cards += safe(tunisia, 'اقتصاد تونس', 'تونس اقتصاد OR الدينار OR الاستثمار', ECO, 5)
-cards += safe(tunisia, 'مشاريع تونسية', 'تونس مشروع OR مشاريع OR تدشين', PRO, 4)
+BBC = 'https://feeds.bbci.co.uk/arabic/'
+NATURE = 'المناخ|مناخ|الاحتباس|فيضان|سيول|إعصار|عاصفة|زلزال|بركان|جفاف|حرائق|ثلوج|الحرارة|الطبيعة|البيئة|المحيط'
+ONLY = ''
+cards = safe(photo_news, BBC + 'rss.xml', 'خبر من العالم', 1)
+ONLY = NATURE
+nature = safe(photo_news, BBC + 'rss.xml', 'الطبيعة والمناخ', 2)
+if len(nature) < 2:
+    nature += safe(photo_news, BBC + 'scienceandtech/rss.xml', 'الطبيعة والمناخ', 2 - len(nature))
+cards += nature
+cards += safe(tunisia, 'اقتصاد تونس', 'تونس اقتصاد OR الدينار OR الاستثمار', ECO, 3)
+cards += safe(tunisia, 'مشاريع تونسية', 'تونس مشروع OR مشاريع OR تدشين', PRO, 2)
+cards += safe(tunisia, 'الصين واليابان وتونس', 'تونس الصين OR اليابان مشروع OR تعاون when:30d', 'الصين|الصيني|اليابان|الياباني', 2)
+
+VERSES = [('إِنَّ فِي خَلْقِ السَّمَاوَاتِ وَالْأَرْضِ وَاخْتِلَافِ اللَّيْلِ وَالنَّهَارِ لَآيَاتٍ لِأُولِي الْأَلْبَابِ', 'آل عمران 190'),
+          ('وَلَا تُفْسِدُوا فِي الْأَرْضِ بَعْدَ إِصْلَاحِهَا', 'الأعراف 56'),
+          ('هُوَ أَنْشَأَكُمْ مِنَ الْأَرْضِ وَاسْتَعْمَرَكُمْ فِيهَا', 'هود 61')]
+if cards:
+    verse, ref = VERSES[int(os.environ.get('GITHUB_RUN_NUMBER', 0)) % len(VERSES)]
+    im, g = layer('آية للتأمل')
+    box(g, (60, 560, 1020, 1400))
+    bottom = caption(g, 700, verse, 54)
+    write(g, bottom + 90, ref, 46, GOLD)
+    cards.append(im)
 assert cards, 'aucune information'
 NEWS = 53
 scenes = [(c, NEWS // len(cards) + (k < NEWS % len(cards))) for k, c in enumerate(cards)]
