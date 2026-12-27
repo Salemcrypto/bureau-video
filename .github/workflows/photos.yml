@@ -15,7 +15,7 @@ jobs:
       - name: "🕵️ الصحفي والمونتير: الأخبار والتصاور والفيديو"
         run: |
           sed -i "s#seen.json', timeout#seen.json?t=${{ github.run_id }}', timeout#" final.py
-          python final.py
+          python actu.py
       - name: "🎵 الموسيقي: يعمل الموسيقى"
         run: python musique.py
       - name: "🎨 المصمم: يحضّر الصفحة"
