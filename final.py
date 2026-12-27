@@ -1,5 +1,6 @@
 # video de 60 s : generique + 1 info mondiale + economie et projets en Tunisie
-import glob, os, subprocess
+import glob, json, os, subprocess
+import urllib.request as u
 from PIL import Image, ImageDraw
 
 code = open('style.py', encoding='utf-8').read()
@@ -17,15 +18,37 @@ for old, new in (('def font(n):\n    return ImageFont.truetype(F, n)', FONT),
                  ('font(size).getlength(t,', 'font(size, text).getlength(t,'), ('* 84', '* 104')):
     assert old in code, old
     code = code.replace(old, new)
+# memoire : les titres deja publies sont relus sur le site, pour ne pas les repeter
+try:
+    OLD = json.loads(u.urlopen('https://salemcrypto.github.io/bureau-video/seen.json', timeout=30).read())
+except Exception as ex:
+    print('seen.json', ex)
+    OLD = []
+USED = []
+
+
+def same(a, b):
+    a, b = set(a.split()), set(b.split())
+    return len(a & b) > 0.6 * min(len(a), len(b))
+
+
+def known(title):
+    return any(same(title, t) for t in OLD + USED)
+
+
+for old, new in (('or re.search(BAD, title)', 'or known(title) or re.search(BAD, title)'),
+                 ('and not re.search(BAD, title)', 'and not known(title) and not re.search(BAD, title)'),
+                 ('caption(g, 1260, title)', 'USED.append(title); caption(g, 1260, title)'),
+                 ('when:1d', 'when:3d')):
+    assert old in code, old
+    code = code.replace(old, new)
 a, b = code.index('tn = safe('), code.index("with open('segments.txt'")
 body = '''
-seen = set()
-
 def tunisia(head, query, words, maximum):
     cards = []
     for title in headlines(query, ['تونس|التونسي|الدينار|ولاية', words], 30):
-        if title not in seen and len(cards) < maximum:
-            seen.add(title)
+        if not known(title) and len(cards) < maximum:
+            USED.append(title)
             im, g = layer(head)
             box(g, (60, 620, 1020, 1330))
             caption(g, 780, title, 60)
@@ -41,7 +64,9 @@ assert cards, 'aucune information'
 NEWS = 53
 scenes = [(c, NEWS // len(cards) + (k < NEWS % len(cards))) for k, c in enumerate(cards)]
 '''
-exec(compile(code[:a] + body + code[b:], 'style.py', 'exec'), {'__name__': '__main__'})
+exec(compile(code[:a] + body + code[b:], 'style.py', 'exec'), {'__name__': '__main__', 'known': known, 'USED': USED})
+with open('site/seen.json', 'w', encoding='utf-8') as f:
+    json.dump((USED + OLD)[:300], f, ensure_ascii=False)
 
 video = sorted(glob.glob('site/*.mp4'))[-1]
 
