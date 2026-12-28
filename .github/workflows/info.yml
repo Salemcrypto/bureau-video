@@ -1,0 +1,15 @@
+name: info
+on:
+  schedule: [{cron: '0 6 * * *'}]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  info:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core libfribidi0
+          pip install pillow==11.3.0
+          python info.py
+          curl -fsS "https://api.telegram.org/bot${{ secrets.TG_TOKEN }}/sendVideo" -F chat_id="${{ secrets.TG_CHAT }}" -F video=@info.mp4 -F supports_streaming=true -F caption="معلومات اليوم" > /dev/null
