@@ -10,7 +10,7 @@ jobs:
     steps:
       - run: |
           pip install edge-tts==7.2.3
-          T="مرحبا بكم في أخبار في دقيقة. إليكم أهم العناوين."
+          T="مرحبا بكم في أخبار هذا اليوم. إليكم أهم العناوين."
           for V in ar-SA-HamedNeural ar-EG-ShakirNeural ar-AE-HamdanNeural ar-JO-TaimNeural; do
             edge-tts --voice $V --text "$T" --write-media $V.mp3
             curl -s "$API/sendAudio" -F chat_id="$CHAT" -F audio=@$V.mp3 -F caption="$V" > /dev/null
