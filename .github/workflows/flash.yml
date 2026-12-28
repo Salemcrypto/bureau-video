@@ -1,0 +1,15 @@
+name: flash
+on:
+  schedule: [{cron: '0 7 * * *'}]
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  flash:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core libfribidi0
+          pip install pillow==11.3.0 edge-tts==7.2.3
+          python zibda.py
+          curl -fsS "https://api.telegram.org/bot${{ secrets.TG_TOKEN }}/sendVideo" -F chat_id="${{ secrets.TG_CHAT }}" -F video=@zibda.mp4 -F supports_streaming=true -F caption="الزبدة في ثواني 🇹🇳 #تونس #أخبار" > /dev/null
