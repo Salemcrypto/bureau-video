@@ -1,0 +1,24 @@
+name: voix
+on: workflow_dispatch
+jobs:
+  voix:
+    runs-on: ubuntu-latest
+    env:
+      API: https://api.telegram.org/bot${{ secrets.TG_TOKEN }}
+      CHAT: ${{ secrets.TG_CHAT }}
+      KEY: ${{ secrets.ELEVEN_KEY }}
+    steps:
+      - run: |
+          pip install edge-tts==7.2.3
+          T="مرحبا بكم في أخبار في دقيقة. إليكم أهم العناوين."
+          for V in ar-SA-HamedNeural ar-EG-ShakirNeural ar-AE-HamdanNeural ar-JO-TaimNeural; do
+            edge-tts --voice $V --text "$T" --write-media $V.mp3
+            curl -s "$API/sendAudio" -F chat_id="$CHAT" -F audio=@$V.mp3 -F caption="$V" > /dev/null
+          done
+          ID=$(curl -s -H "xi-api-key: $KEY" https://api.elevenlabs.io/v1/voices | jq -r '[.voices[]|select(.category=="premade")][0].voice_id')
+          CODE=$(curl -s -o e.mp3 -w "%{http_code}" "https://api.elevenlabs.io/v1/text-to-speech/$ID" -H "xi-api-key: $KEY" -H "Content-Type: application/json" -d "{\"text\":\"$T\",\"model_id\":\"eleven_multilingual_v2\"}")
+          if [ "$CODE" = 200 ]; then
+            curl -s "$API/sendAudio" -F chat_id="$CHAT" -F audio=@e.mp3 -F caption="ElevenLabs" > /dev/null
+          else
+            curl -s "$API/sendMessage" -d chat_id="$CHAT" --data-urlencode text="ElevenLabs ma 5demch ($CODE): $(head -c 300 e.mp3)" > /dev/null
+          fi
