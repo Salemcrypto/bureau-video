@@ -16,9 +16,9 @@ jobs:
       - run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core libfribidi0
           pip install pillow==11.3.0 edge-tts==7.2.3
-          python majalla.py
+          python harak.py
           curl -fsS "$TG" -F chat_id="$CHAT" -F video=@akhbar.mp4 -F caption="أخبار في دقيقة" > /dev/null
           if [ -f sabah.py ]; then
             python sabah.py
-            curl -fsS "$TG" -F chat_id="$CHAT" -F video=@sabah.mp4 -F caption="صباح الخير: العملة والطقس" > /dev/null
+            curl -fsS "$TG" -F chat_id="$CHAT" -F video=@sabah.mp4 -F caption="العملة والطقس" > /dev/null
           fi
