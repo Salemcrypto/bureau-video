@@ -7,7 +7,7 @@ jobs:
   flash:
     runs-on: ubuntu-latest
     env:
-      VOICE: ar-SA-HamedNeural
+      VOICE: ar-EG-ShakirNeural
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
