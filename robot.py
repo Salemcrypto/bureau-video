@@ -63,7 +63,7 @@ def wrap(text, size):
     lines = ['']
     for w in text.split():
         t = (lines[-1] + ' ' + w).strip()
-        if lines[-1] and font(size, text).getlength(t, direction='rtl') > W - 240:
+        if lines[-1] and font(size, text).getlength(t, direction='rtl') > W - 180:
             lines.append(w)
         else:
             lines[-1] = t
@@ -72,7 +72,8 @@ def wrap(text, size):
 def write(g, y, text, size, color=(255, 255, 255)):
     while size > 24 and font(size, text).getlength(text, direction='rtl') > W - 120:
         size -= 2
-    g.text((W // 2, y), text, font=font(size, text), fill=color, anchor='mm', direction='rtl')
+    g.text((W // 2, y), text, font=font(size, text), fill=color, anchor='mm', direction='rtl',
+           stroke_width=max(1, size // 30), stroke_fill=(0, 0, 0))
 
 def box(g, xy):
     g.rectangle(xy, fill=NAVY + (235,), outline=(70, 80, 105), width=2)
@@ -84,19 +85,22 @@ def card(head, title, pic=None, source=''):
     im = Image.new('RGBA', (W, H))
     g = ImageDraw.Draw(im)
     box(g, (90, 130, 990, 290))
-    write(g, 210, head, 66)
+    write(g, 210, head, 94)
     if pic:
         box(g, (70, 370, 1010, 1190))
         im.paste(ImageOps.fit(pic, (880, 760)), (100, 400))
-        top = 1250
+        top = 1230
     else:
         top = 700
-    lines = wrap(title, 52)[:5]
-    g.rectangle((90, top, 990, top + len(lines) * 100 + 50), fill=RED + (245,), outline=GOLD, width=3)
+    size, most = (80, 4) if pic else (92, 6)
+    while size > 48 and len(wrap(title, size)) > most:
+        size -= 4
+    lines, step = wrap(title, size), int(size * 1.7)
+    g.rectangle((60, top, 1020, top + len(lines) * step + 40), fill=RED + (245,), outline=GOLD, width=4)
     for k, l in enumerate(lines):
-        write(g, top + 70 + k * 100, l, 52)
+        write(g, top + 20 + step // 2 + k * step, l, size)
     if source:
-        write(g, 1850, 'المصدر: ' + source, 32, GOLD)
+        write(g, 1860, 'المصدر: ' + source, 40, GOLD)
     return im
 
 def take(head, url, maximum, must='', old_ok=False, need_photo=True, default=''):
