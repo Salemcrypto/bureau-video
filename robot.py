@@ -1,3 +1,4 @@
+import time
 # Robot unique : environ 10 informations avec photo, toutes rubriques, video de 60 s
 import io, os, re, json, html, subprocess, datetime as dt, urllib.parse, urllib.request as u, xml.etree.ElementTree as E
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -135,13 +136,34 @@ def section(head, q, maximum, must):
     print(head, len(cards))
     return cards
 
-cards = take('من العالم', BBC + 'rss.xml', 1, default='BBC عربي')
+# programme selon l'heure de Tunis : le matin leger, ensuite politique, sport, economie, monde
+HOUR = int(os.environ.get('HEURE') or time.gmtime(time.time() + 3600).tm_hour)
+MATIN = 4 <= HOUR < 12
+ALLOW = ({'الطقس', 'البورصة', 'صباح الخير', 'الطبيعة والمناخ', 'علوم وتكنولوجيا', 'تكنولوجيا', 'صحة'} if MATIN else
+         {'من العالم', 'أخبار تونس', 'اقتصاد ومشاريع', 'تونس والعالم', 'رياضة', 'اقتصاد', 'عاجل', 'عاجل في تونس'})
+any_take = take
+
+def take(head, *a, **k):
+    return any_take(head, *a, **k) if head in ALLOW else []
+
+morning = (section('الطقس', 'طقس تونس اليوم', 2, 'طقس|أمطار|الحرارة|الرياح') +
+           section('البورصة', 'بورصة تونس الدينار', 1, 'بورصة|الدينار|توننداكس') +
+           section('صباح الخير', 'تونس ثقافة مهرجان سياحة', 1, 'تونس')) if MATIN else []
+
+cards = morning + take('من العالم', BBC + 'rss.xml', 1, default='BBC عربي')
 cards += section('أخبار تونس', 'تونس', 2, 'تونس')
 cards += section('اقتصاد ومشاريع', 'تونس اقتصاد مشروع استثمار', 2, 'تونس')
 cards += section('تونس والعالم', 'تونس الصين اليابان تركيا أمريكا تعاون', 1, 'تونس')
 cards += section('رياضة', 'الرياضة التونسية الترجي', 1, 'تونس|الترجي|الإفريقي|النجم')
 nature = 'المناخ|فيضان|سيول|إعصار|عاصفة|زلزال|بركان|جفاف|حرائق|ثلوج|الطبيعة|البيئة'
 cards += take('الطبيعة والمناخ', BBC + 'rss.xml', 1, nature, default='BBC عربي')
+# actualite mondiale recente, de nombreux journaux a la fois
+cards += take('من العالم', 'https://news.google.com/rss/headlines/section/topic/WORLD?hl=ar&gl=EG&ceid=EG:ar', 3, need_photo=False)
+# nouvelles choisies a la main : date limite|rubrique|titre|source, une par ligne dans akhbari.txt
+if os.path.exists('akhbari.txt'):
+    today = time.strftime('%Y-%m-%d', time.gmtime(time.time() + 3600))
+    rows = [l.split('|') for l in open('akhbari.txt', encoding='utf-8').read().splitlines() if l.count('|') == 3]
+    cards[:0] = [card(h, t, None, src) for until, h, t, src in rows if today <= until.strip()]
 # complement garanti : d'abord les nouveautes, puis les anciennes
 for old_ok in (False, True):
     for feed, head in (('rss.xml', 'أخبار منوعة'), ('business/rss.xml', 'اقتصاد'), ('scienceandtech/rss.xml', 'علوم وتكنولوجيا')):
