@@ -157,6 +157,39 @@ cards += section('تونس والعالم', 'تونس الصين اليابان 
 cards += section('رياضة', 'الرياضة التونسية الترجي', 1, 'تونس|الترجي|الإفريقي|النجم')
 nature = 'المناخ|فيضان|سيول|إعصار|عاصفة|زلزال|بركان|جفاف|حرائق|ثلوج|الطبيعة|البيئة'
 cards += take('الطبيعة والمناخ', BBC + 'rss.xml', 1, nature, default='BBC عربي')
+# actualite mondiale recente, de nombreux journaux a la fois
+cards += take('من العالم', 'https://news.google.com/rss/headlines/section/topic/WORLD?hl=ar&gl=EG&ceid=EG:ar', 3, need_photo=False)
+# nouvelles choisies a la main : date limite|rubrique|titre|source, une par ligne dans akhbari.txt
+if os.path.exists('akhbari.txt'):
+    today = time.strftime('%Y-%m-%d', time.gmtime(time.time() + 3600))
+    rows = [l.split('|') for l in open('akhbari.txt', encoding='utf-8').read().splitlines() if l.count('|') == 3]
+    new = [r for r in rows if today <= r[0].strip() and not taken(r[2], False)]
+    USED.extend(r[2] for r in new)  # une seule fois, pas a chaque video
+    cards[:0] = [card(h, t, None, src) for until, h, t, src in new]
+# en tete de video : ce que les gens cherchent en ce moment (Google Trends), avec photo
+def trends(most):
+    out = []
+    for geo in ('TN', 'EG', 'SA'):
+        try:
+            root = E.fromstring(get('https://trends.google.com/trending/rss?geo=' + geo))
+        except Exception as ex:
+            print('trends', geo, ex)
+            continue
+        for item in root.iter('item'):
+            f = {}
+            for c in item.iter():
+                f.setdefault(c.tag.split('}')[-1], (c.text or '').strip())
+            t = html.unescape(f.get('news_item_title', ''))
+            if len(out) >= most or not re.search('[\u0600-\u06FF]', t) or re.search(BAD, t) or taken(t, False):
+                continue
+            pic = picture(f.get('news_item_picture') or f.get('picture'))
+            if pic:
+                USED.append(t)
+                out.append(card('الأكثر بحثًا', t, pic, f.get('news_item_source', 'Google Trends')))
+    print('trends', len(out))
+    return out
+
+cards[:0] = trends(3)
 # complement garanti : d'abord les nouveautes, puis les anciennes
 for old_ok in (False, True):
     for feed, head in (('rss.xml', 'أخبار منوعة'), ('business/rss.xml', 'اقتصاد'), ('scienceandtech/rss.xml', 'علوم وتكنولوجيا')):
