@@ -4,10 +4,31 @@ m = open('majalla.py', encoding='utf-8').read()
 MOTION = '''from PIL import ImageFilter
 CACHE = {}
 
+GEN = []
+
+def generic(k):
+    # le generique tourne en boucle (aller-retour) derriere le texte
+    if not GEN:
+        import glob
+        os.makedirs('gen_frames', exist_ok=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', 'gen_debut.mp4', '-vf', 'fps=30,scale=1080:1920', 'gen_frames/%04d.jpg'], check=True)
+        GEN.extend(sorted(glob.glob('gen_frames/*.jpg')))
+    n = len(GEN)
+    j = k % (2 * n - 2)
+    return Image.open(GEN[j if j < n else 2 * n - 2 - j]).convert('RGB')
+
 def motion(im, k, frames):
     pic = im.info.get('pic')
     if pic is None:
-        return base.copy()
+        if 'العناوين' not in im.info.get('text', ''):
+            return base.copy()
+        if not im.info.get('moved'):
+            # le bandeau blanc descend sous le logo du generique
+            low = im.crop((0, 500, W, 1100))
+            im.paste((0, 0, 0, 0), (0, 500, W, 1100))
+            im.paste(low, (0, 1350))
+            im.info['moved'] = True
+        return generic(k)
     if id(pic) not in CACHE:
         CACHE.clear()
         back = ImageOps.fit(pic, (270, 480)).filter(ImageFilter.GaussianBlur(5)).resize((W, H))
